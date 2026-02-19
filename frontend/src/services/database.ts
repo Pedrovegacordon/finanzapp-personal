@@ -3,15 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FinanceRecord, TotalsSummary, Language } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
-const DB_NAME = 'finanzapp.db';
 const STORAGE_KEY = '@finanzapp_records';
 const SETTINGS_KEY = '@finanzapp_settings';
 
-// For native platforms, use SQLite
-let db: any = null;
-let isNative = Platform.OS !== 'web';
-
-// ===== Web Storage Implementation (AsyncStorage) =====
+// ===== AsyncStorage Implementation (Works on all platforms) =====
 
 const getRecordsFromStorage = async (): Promise<FinanceRecord[]> => {
   try {
@@ -49,67 +44,11 @@ const saveSettingsToStorage = async (settings: Record<string, string>): Promise<
   }
 };
 
-// ===== SQLite Implementation (Native only) =====
-
-const initSQLite = async () => {
-  if (Platform.OS === 'web') return null;
-  
-  try {
-    const SQLite = require('expo-sqlite');
-    const database = await SQLite.openDatabaseAsync(DB_NAME);
-    
-    // Create tables
-    await database.execAsync(`
-      CREATE TABLE IF NOT EXISTS records (
-        id TEXT PRIMARY KEY,
-        date TEXT NOT NULL,
-        type TEXT NOT NULL CHECK(type IN ('expense', 'income')),
-        merchant TEXT NOT NULL,
-        gross REAL NOT NULL,
-        vatRate REAL NOT NULL DEFAULT 0,
-        vatAmount REAL NOT NULL DEFAULT 0,
-        net REAL NOT NULL,
-        note TEXT,
-        receiptImagePath TEXT,
-        receiptImageBase64 TEXT,
-        ocrText TEXT,
-        ocrExtractedData TEXT,
-        createdAt TEXT NOT NULL,
-        updatedAt TEXT NOT NULL
-      );
-    `);
-    
-    await database.execAsync(`
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
-    `);
-    
-    await database.execAsync(`
-      CREATE INDEX IF NOT EXISTS idx_records_date ON records(date);
-      CREATE INDEX IF NOT EXISTS idx_records_type ON records(type);
-    `);
-    
-    return database;
-  } catch (error) {
-    console.error('Error initializing SQLite:', error);
-    return null;
-  }
-};
-
 /**
- * Initialize and get database instance
+ * Initialize database (no-op for AsyncStorage)
  */
 export const getDatabase = async (): Promise<any> => {
-  if (Platform.OS === 'web') {
-    return null; // Use AsyncStorage on web
-  }
-  
-  if (db) return db;
-  
-  db = await initSQLite();
-  return db;
+  return null; // Using AsyncStorage
 };
 
 /**
@@ -126,36 +65,9 @@ export const createRecord = async (record: Omit<FinanceRecord, 'id' | 'createdAt
     updatedAt: now,
   };
   
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    records.push(newRecord);
-    await saveRecordsToStorage(records);
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      await database.runAsync(
-        `INSERT INTO records (id, date, type, merchant, gross, vatRate, vatAmount, net, note, receiptImagePath, receiptImageBase64, ocrText, ocrExtractedData, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          newRecord.id,
-          newRecord.date,
-          newRecord.type,
-          newRecord.merchant,
-          newRecord.gross,
-          newRecord.vatRate,
-          newRecord.vatAmount,
-          newRecord.net,
-          newRecord.note || null,
-          newRecord.receiptImagePath || null,
-          newRecord.receiptImageBase64 || null,
-          newRecord.ocrText || null,
-          newRecord.ocrExtractedData || null,
-          newRecord.createdAt,
-          newRecord.updatedAt,
-        ]
-      );
-    }
-  }
+  const records = await getRecordsFromStorage();
+  records.push(newRecord);
+  await saveRecordsToStorage(records);
   
   return newRecord;
 };
@@ -166,35 +78,11 @@ export const createRecord = async (record: Omit<FinanceRecord, 'id' | 'createdAt
 export const updateRecord = async (id: string, updates: Partial<FinanceRecord>): Promise<void> => {
   const now = new Date().toISOString();
   
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    const index = records.findIndex(r => r.id === id);
-    if (index !== -1) {
-      records[index] = { ...records[index], ...updates, updatedAt: now };
-      await saveRecordsToStorage(records);
-    }
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const fields: string[] = [];
-      const values: any[] = [];
-      
-      Object.entries(updates).forEach(([key, value]) => {
-        if (key !== 'id' && key !== 'createdAt') {
-          fields.push(`${key} = ?`);
-          values.push(value);
-        }
-      });
-      
-      fields.push('updatedAt = ?');
-      values.push(now);
-      values.push(id);
-      
-      await database.runAsync(
-        `UPDATE records SET ${fields.join(', ')} WHERE id = ?`,
-        values
-      );
-    }
+  const records = await getRecordsFromStorage();
+  const index = records.findIndex(r => r.id === id);
+  if (index !== -1) {
+    records[index] = { ...records[index], ...updates, updatedAt: now };
+    await saveRecordsToStorage(records);
   }
 };
 
@@ -202,36 +90,17 @@ export const updateRecord = async (id: string, updates: Partial<FinanceRecord>):
  * Delete a record
  */
 export const deleteRecord = async (id: string): Promise<void> => {
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    const filtered = records.filter(r => r.id !== id);
-    await saveRecordsToStorage(filtered);
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      await database.runAsync('DELETE FROM records WHERE id = ?', [id]);
-    }
-  }
+  const records = await getRecordsFromStorage();
+  const filtered = records.filter(r => r.id !== id);
+  await saveRecordsToStorage(filtered);
 };
 
 /**
  * Get a single record by ID
  */
 export const getRecordById = async (id: string): Promise<FinanceRecord | null> => {
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    return records.find(r => r.id === id) || null;
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const result = await database.getFirstAsync<FinanceRecord>(
-        'SELECT * FROM records WHERE id = ?',
-        [id]
-      );
-      return result || null;
-    }
-    return null;
-  }
+  const records = await getRecordsFromStorage();
+  return records.find(r => r.id === id) || null;
 };
 
 /**
@@ -244,24 +113,10 @@ export const getRecordsByYearAndType = async (
   const startDate = `${year}-01-01`;
   const endDate = `${year}-12-31`;
   
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    return records
-      .filter(r => r.date >= startDate && r.date <= endDate && r.type === type)
-      .sort((a, b) => b.date.localeCompare(a.date));
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const results = await database.getAllAsync<FinanceRecord>(
-        `SELECT * FROM records 
-         WHERE date >= ? AND date <= ? AND type = ?
-         ORDER BY date DESC`,
-        [startDate, endDate, type]
-      );
-      return results;
-    }
-    return [];
-  }
+  const records = await getRecordsFromStorage();
+  return records
+    .filter(r => r.date >= startDate && r.date <= endDate && r.type === type)
+    .sort((a, b) => b.date.localeCompare(a.date));
 };
 
 /**
@@ -271,24 +126,10 @@ export const getRecordsByYear = async (year: number): Promise<FinanceRecord[]> =
   const startDate = `${year}-01-01`;
   const endDate = `${year}-12-31`;
   
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    return records
-      .filter(r => r.date >= startDate && r.date <= endDate)
-      .sort((a, b) => b.date.localeCompare(a.date));
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const results = await database.getAllAsync<FinanceRecord>(
-        `SELECT * FROM records 
-         WHERE date >= ? AND date <= ?
-         ORDER BY date DESC`,
-        [startDate, endDate]
-      );
-      return results;
-    }
-    return [];
-  }
+  const records = await getRecordsFromStorage();
+  return records
+    .filter(r => r.date >= startDate && r.date <= endDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
 };
 
 /**
@@ -301,83 +142,32 @@ export const getTotalsByYearAndType = async (
   const startDate = `${year}-01-01`;
   const endDate = `${year}-12-31`;
   
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    const filtered = records.filter(r => r.date >= startDate && r.date <= endDate && r.type === type);
-    
-    return {
-      totalGross: filtered.reduce((sum, r) => sum + r.gross, 0),
-      totalVat: filtered.reduce((sum, r) => sum + r.vatAmount, 0),
-      totalNet: filtered.reduce((sum, r) => sum + r.net, 0),
-      count: filtered.length,
-    };
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const result = await database.getFirstAsync<{
-        totalGross: number | null;
-        totalVat: number | null;
-        totalNet: number | null;
-        count: number;
-      }>(
-        `SELECT 
-           COALESCE(SUM(gross), 0) as totalGross,
-           COALESCE(SUM(vatAmount), 0) as totalVat,
-           COALESCE(SUM(net), 0) as totalNet,
-           COUNT(*) as count
-         FROM records 
-         WHERE date >= ? AND date <= ? AND type = ?`,
-        [startDate, endDate, type]
-      );
-      
-      return {
-        totalGross: result?.totalGross || 0,
-        totalVat: result?.totalVat || 0,
-        totalNet: result?.totalNet || 0,
-        count: result?.count || 0,
-      };
-    }
-    return { totalGross: 0, totalVat: 0, totalNet: 0, count: 0 };
-  }
+  const records = await getRecordsFromStorage();
+  const filtered = records.filter(r => r.date >= startDate && r.date <= endDate && r.type === type);
+  
+  return {
+    totalGross: filtered.reduce((sum, r) => sum + r.gross, 0),
+    totalVat: filtered.reduce((sum, r) => sum + r.vatAmount, 0),
+    totalNet: filtered.reduce((sum, r) => sum + r.net, 0),
+    count: filtered.length,
+  };
 };
 
 /**
  * Get setting value
  */
 export const getSetting = async (key: string): Promise<string | null> => {
-  if (Platform.OS === 'web') {
-    const settings = await getSettingsFromStorage();
-    return settings[key] || null;
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const result = await database.getFirstAsync<{ value: string }>(
-        'SELECT value FROM settings WHERE key = ?',
-        [key]
-      );
-      return result?.value || null;
-    }
-    return null;
-  }
+  const settings = await getSettingsFromStorage();
+  return settings[key] || null;
 };
 
 /**
  * Set setting value
  */
 export const setSetting = async (key: string, value: string): Promise<void> => {
-  if (Platform.OS === 'web') {
-    const settings = await getSettingsFromStorage();
-    settings[key] = value;
-    await saveSettingsToStorage(settings);
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      await database.runAsync(
-        `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-        [key, value]
-      );
-    }
-  }
+  const settings = await getSettingsFromStorage();
+  settings[key] = value;
+  await saveSettingsToStorage(settings);
 };
 
 /**
@@ -399,18 +189,7 @@ export const setLanguage = async (language: Language): Promise<void> => {
  * Get all years that have records
  */
 export const getYearsWithRecords = async (): Promise<number[]> => {
-  if (Platform.OS === 'web') {
-    const records = await getRecordsFromStorage();
-    const years = new Set(records.map(r => new Date(r.date).getFullYear()));
-    return Array.from(years).sort((a, b) => b - a);
-  } else {
-    const database = await getDatabase();
-    if (database) {
-      const results = await database.getAllAsync<{ year: string }>(
-        `SELECT DISTINCT strftime('%Y', date) as year FROM records ORDER BY year DESC`
-      );
-      return results.map(r => parseInt(r.year, 10));
-    }
-    return [];
-  }
+  const records = await getRecordsFromStorage();
+  const years = new Set(records.map(r => new Date(r.date).getFullYear()));
+  return Array.from(years).sort((a, b) => b - a);
 };
