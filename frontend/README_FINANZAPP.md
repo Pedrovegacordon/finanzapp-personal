@@ -5,7 +5,7 @@ A personal finance/tax tracking application built with Expo/React Native for man
 ## Features
 
 ### Core Functionality
-- ✅ **Offline-first local storage** using SQLite (expo-sqlite)
+- ✅ **Offline-first local storage** using AsyncStorage
 - ✅ **Currency**: CHF with 2 decimals display
 - ✅ **Calendar year selector** (Jan-Dec) with dropdown
 - ✅ **Tabs**: Separate views for Expenses and Income
