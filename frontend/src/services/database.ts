@@ -1,11 +1,18 @@
-import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
 import { FinanceRecord, TotalsSummary, Language } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
 const DB_NAME = 'finanzapp.db';
 const DB_VERSION = 1;
 
-let db: SQLite.SQLiteDatabase | null = null;
+// SQLite is only supported on native platforms
+let SQLite: any = null;
+let db: any = null;
+
+// Only import SQLite on native platforms
+if (Platform.OS !== 'web') {
+  SQLite = require('expo-sqlite');
+}
 
 /**
  * Initialize and get database instance
