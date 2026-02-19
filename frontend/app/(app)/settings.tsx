@@ -189,15 +189,15 @@ export default function SettingsScreen() {
           onPress={() => setShowLanguageModal(false)}
         >
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t('selectYear').replace('a\u00f1o', 'idioma').replace('Jahr', 'Sprache')}</Text>
+            <Text style={styles.modalTitle}>{t('selectYear').replace('año', 'idioma').replace('Jahr', 'Sprache')}</Text>
             
             <TouchableOpacity
               style={[styles.languageOption, language === 'es' && styles.languageOptionActive]}
               onPress={() => handleLanguageSelect('es')}
             >
-              <Text style={styles.languageFlag}>\ud83c\uddea\ud83c\uddf8</Text>
+              <Text style={styles.languageFlag}>ES</Text>
               <Text style={[styles.languageText, language === 'es' && styles.languageTextActive]}>
-                Espa\u00f1ol
+                Español
               </Text>
               {language === 'es' && <Ionicons name="checkmark" size={20} color="#1a5f2a" />}
             </TouchableOpacity>
@@ -206,7 +206,7 @@ export default function SettingsScreen() {
               style={[styles.languageOption, language === 'de' && styles.languageOptionActive]}
               onPress={() => handleLanguageSelect('de')}
             >
-              <Text style={styles.languageFlag}>\ud83c\udde9\ud83c\uddea</Text>
+              <Text style={styles.languageFlag}>DE</Text>
               <Text style={[styles.languageText, language === 'de' && styles.languageTextActive]}>
                 Deutsch
               </Text>
