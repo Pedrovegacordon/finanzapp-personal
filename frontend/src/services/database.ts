@@ -17,7 +17,13 @@ if (Platform.OS !== 'web') {
 /**
  * Initialize and get database instance
  */
-export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+export const getDatabase = async (): Promise<any> => {
+  // On web, return null - SQLite not supported
+  if (Platform.OS === 'web' || !SQLite) {
+    console.warn('SQLite is not supported on web platform');
+    return null;
+  }
+  
   if (db) return db;
   
   db = await SQLite.openDatabaseAsync(DB_NAME);
