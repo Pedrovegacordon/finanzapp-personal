@@ -170,8 +170,8 @@ export default function SettingsScreen() {
           <Text style={styles.appVersion}>v1.0.0</Text>
           <Text style={styles.appDescription}>
             {language === 'es'
-              ? 'Aplicaci\u00f3n de finanzas personales para Suiza'
-              : 'Pers\u00f6nliche Finanz-App f\u00fcr die Schweiz'}
+              ? 'Aplicacion de finanzas personales para Suiza'
+              : 'Persoenliche Finanz-App fuer die Schweiz'}
           </Text>
         </View>
       </ScrollView>
