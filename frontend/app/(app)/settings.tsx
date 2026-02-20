@@ -9,123 +9,118 @@ import {
   Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '../../src/contexts/AppContext';
 import { Language } from '../../src/types';
-import PinInput from '../../src/components/PinInput';
+import { colors, typography, spacing, borderRadius, shadows } from '../../src/theme';
+
+const PIN_STORAGE_KEY = 'FINANZAPP_PIN_6';
+const PIN_SALT_KEY = 'FINANZAPP_PIN_SALT';
 
 export default function SettingsScreen() {
-  const { t, language, setLanguage, isPinSetup, changeUserPin, resetUserPin, setupPin } = useApp();
+  const router = useRouter();
+  const { t, language, setLanguage } = useApp();
   
   const [showLanguageModal, setShowLanguageModal] = useState(false);
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [pinMode, setPinMode] = useState<'current' | 'new' | 'confirm' | 'setup'>('current');
-  const [currentPinInput, setCurrentPinInput] = useState('');
-  const [newPinInput, setNewPinInput] = useState('');
-  const [pinError, setPinError] = useState('');
   
   const handleLanguageSelect = async (lang: Language) => {
     await setLanguage(lang);
     setShowLanguageModal(false);
   };
   
-  const handleOpenPinChange = () => {
-    setCurrentPinInput('');
-    setNewPinInput('');
-    setPinError('');
-    if (isPinSetup) {
-      setPinMode('current');
-    } else {
-      setPinMode('setup');
-    }
-    setShowPinModal(true);
-  };
-  
-  const handlePinInput = async (pin: string) => {
-    if (pinMode === 'current') {
-      setCurrentPinInput(pin);
-      setPinMode('new');
-      setPinError('');
-    } else if (pinMode === 'new' || pinMode === 'setup') {
-      setNewPinInput(pin);
-      setPinMode('confirm');
-      setPinError('');
-    } else if (pinMode === 'confirm') {
-      if (pin === newPinInput) {
-        let success = false;
-        if (isPinSetup) {
-          success = await changeUserPin(currentPinInput, newPinInput);
-        } else {
-          success = await setupPin(newPinInput);
-        }
-        if (success) {
-          setShowPinModal(false);
-          Alert.alert(t('success'), t('pinChanged'));
-        } else {
-          setPinError(t('wrongPin'));
-          setPinMode('current');
-          setCurrentPinInput('');
-          setNewPinInput('');
-        }
-      } else {
-        setPinError(t('pinMismatch'));
-        setPinMode(isPinSetup ? 'new' : 'setup');
-        setNewPinInput('');
-      }
-    }
-  };
-  
   const handleResetPin = () => {
     Alert.alert(
-      t('resetPin'),
-      t('deleteConfirmMessage'),
+      'Reset PIN',
+      'This will remove your PIN. You will need to create a new one. Continue?',
       [
-        { text: t('cancel'), style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: t('confirm'),
+          text: 'Reset',
           style: 'destructive',
           onPress: async () => {
-            await resetUserPin();
-            Alert.alert(t('success'), t('pinChanged'));
+            await AsyncStorage.removeItem(PIN_STORAGE_KEY);
+            await AsyncStorage.removeItem(PIN_SALT_KEY);
+            Alert.alert('Success', 'PIN has been reset. Restart the app to set a new PIN.');
           },
         },
       ]
     );
   };
   
-  const getPinTitle = () => {
-    switch (pinMode) {
-      case 'current':
-        return t('currentPin');
-      case 'new':
-      case 'setup':
-        return t('newPin');
-      case 'confirm':
-        return t('confirmPin');
-    }
+  const handleClearData = () => {
+    Alert.alert(
+      'Clear All Data',
+      'This will permanently delete all your records, categories, and settings. This cannot be undone!',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Everything',
+          style: 'destructive',
+          onPress: async () => {
+            await AsyncStorage.clear();
+            Alert.alert('Success', 'All data has been cleared. Restart the app.');
+          },
+        },
+      ]
+    );
   };
   
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Language Section */}
+        {/* General Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('language')}</Text>
+          <Text style={styles.sectionTitle}>General</Text>
           
           <TouchableOpacity
             style={styles.settingItem}
             onPress={() => setShowLanguageModal(true)}
           >
-            <View style={styles.settingLeft}>
-              <Ionicons name="language" size={24} color="#1a5f2a" />
+            <View style={styles.settingIcon}>
+              <Ionicons name="language" size={22} color={colors.primary.main} />
+            </View>
+            <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>{t('language')}</Text>
-            </View>
-            <View style={styles.settingRight}>
               <Text style={styles.settingValue}>
-                {language === 'es' ? t('spanish') : t('german')}
+                {language === 'es' ? 'Espanol' : 'Deutsch'}
               </Text>
-              <Ionicons name="chevron-forward" size={20} color="#888" />
             </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.neutral.medium} />
+          </TouchableOpacity>
+        </View>
+        
+        {/* Data Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Data</Text>
+          
+          <TouchableOpacity
+            style={styles.settingItem}
+            onPress={() => router.push('/(app)/categories')}
+          >
+            <View style={styles.settingIcon}>
+              <Ionicons name="pricetags" size={22} color={colors.accent.gold} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>Categories</Text>
+              <Text style={styles.settingValue}>Manage expense & income categories</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.neutral.medium} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={styles.settingItem}
+            onPress={() => router.push('/(app)/backup')}
+          >
+            <View style={styles.settingIcon}>
+              <Ionicons name="cloud" size={22} color={colors.success.main} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>Backup & Restore</Text>
+              <Text style={styles.settingValue}>Export or import your data</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.neutral.medium} />
           </TouchableOpacity>
         </View>
         
@@ -135,61 +130,59 @@ export default function SettingsScreen() {
           
           <TouchableOpacity
             style={styles.settingItem}
-            onPress={handleOpenPinChange}
+            onPress={handleResetPin}
           >
-            <View style={styles.settingLeft}>
-              <Ionicons name="lock-closed" size={24} color="#1a5f2a" />
-              <Text style={styles.settingLabel}>
-                {isPinSetup ? t('changePin') : t('createPin')}
-              </Text>
+            <View style={styles.settingIcon}>
+              <Ionicons name="lock-closed" size={22} color={colors.primary.main} />
             </View>
-            <View style={styles.settingRight}>
-              <Ionicons name="chevron-forward" size={20} color="#888" />
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>{t('resetPin')}</Text>
+              <Text style={styles.settingValue}>Remove current PIN protection</Text>
             </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.neutral.medium} />
           </TouchableOpacity>
+        </View>
+        
+        {/* Danger Zone */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.danger.main }]}>Danger Zone</Text>
           
-          {isPinSetup && (
-            <TouchableOpacity
-              style={[styles.settingItem, styles.dangerItem]}
-              onPress={handleResetPin}
-            >
-              <View style={styles.settingLeft}>
-                <Ionicons name="trash" size={24} color="#dc3545" />
-                <Text style={[styles.settingLabel, styles.dangerLabel]}>{t('resetPin')}</Text>
-              </View>
-              <View style={styles.settingRight}>
-                <Ionicons name="chevron-forward" size={20} color="#888" />
-              </View>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={[styles.settingItem, styles.dangerItem]}
+            onPress={handleClearData}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: colors.danger.light }]}>
+              <Ionicons name="trash" size={22} color={colors.danger.main} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={[styles.settingLabel, { color: colors.danger.main }]}>Clear All Data</Text>
+              <Text style={styles.settingValue}>Permanently delete everything</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.danger.main} />
+          </TouchableOpacity>
         </View>
         
         {/* App Info */}
         <View style={styles.appInfo}>
+          <View style={styles.appLogoContainer}>
+            <Ionicons name="wallet" size={32} color={colors.accent.gold} />
+          </View>
           <Text style={styles.appName}>FinanzApp</Text>
-          <Text style={styles.appVersion}>v1.0.0</Text>
-          <Text style={styles.appDescription}>
-            {language === 'es'
-              ? 'Aplicacion de finanzas personales para Suiza'
-              : 'Persoenliche Finanz-App fuer die Schweiz'}
-          </Text>
+          <Text style={styles.appTagline}>Swiss Finance Manager</Text>
+          <Text style={styles.appVersion}>Version 1.0.0</Text>
+          <Text style={styles.appCopyright}>Personal finance tracking for Switzerland</Text>
         </View>
       </ScrollView>
       
       {/* Language Modal */}
-      <Modal
-        visible={showLanguageModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowLanguageModal(false)}
-      >
+      <Modal visible={showLanguageModal} transparent animationType="fade">
         <TouchableOpacity
           style={styles.modalOverlay}
           activeOpacity={1}
           onPress={() => setShowLanguageModal(false)}
         >
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t('selectYear').replace('año', 'idioma').replace('Jahr', 'Sprache')}</Text>
+            <Text style={styles.modalTitle}>Select Language</Text>
             
             <TouchableOpacity
               style={[styles.languageOption, language === 'es' && styles.languageOptionActive]}
@@ -197,9 +190,9 @@ export default function SettingsScreen() {
             >
               <Text style={styles.languageFlag}>ES</Text>
               <Text style={[styles.languageText, language === 'es' && styles.languageTextActive]}>
-                Español
+                Espanol
               </Text>
-              {language === 'es' && <Ionicons name="checkmark" size={20} color="#1a5f2a" />}
+              {language === 'es' && <Ionicons name="checkmark" size={20} color={colors.accent.gold} />}
             </TouchableOpacity>
             
             <TouchableOpacity
@@ -210,7 +203,7 @@ export default function SettingsScreen() {
               <Text style={[styles.languageText, language === 'de' && styles.languageTextActive]}>
                 Deutsch
               </Text>
-              {language === 'de' && <Ionicons name="checkmark" size={20} color="#1a5f2a" />}
+              {language === 'de' && <Ionicons name="checkmark" size={20} color={colors.accent.gold} />}
             </TouchableOpacity>
             
             <TouchableOpacity
@@ -222,49 +215,6 @@ export default function SettingsScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
-      
-      {/* PIN Change Modal */}
-      <Modal
-        visible={showPinModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPinModal(false)}
-      >
-        <View style={styles.pinModalOverlay}>
-          <View style={styles.pinModalContent}>
-            <TouchableOpacity
-              style={styles.pinModalClose}
-              onPress={() => setShowPinModal(false)}
-            >
-              <Ionicons name="close" size={28} color="#666" />
-            </TouchableOpacity>
-            
-            <PinInput
-              title={getPinTitle()}
-              onComplete={handlePinInput}
-              error={pinError}
-              onClear={() => setPinError('')}
-            />
-            
-            {pinMode !== 'current' && (
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={() => {
-                  if (pinMode === 'confirm') {
-                    setPinMode(isPinSetup ? 'new' : 'setup');
-                    setNewPinInput('');
-                  } else {
-                    setPinMode('current');
-                  }
-                  setPinError('');
-                }}
-              >
-                <Text style={styles.backButtonText}>{t('cancel')}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -272,76 +222,96 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: colors.background.primary,
   },
   scrollView: {
     flex: 1,
-    padding: 16,
   },
   section: {
-    marginBottom: 24,
+    paddingHorizontal: spacing.base,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#666',
-    marginBottom: 12,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.text.tertiary,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 1,
+    marginBottom: spacing.sm,
+    marginTop: spacing.md,
+    marginLeft: spacing.xs,
   },
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'white',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    marginBottom: 8,
+    backgroundColor: colors.background.card,
+    padding: spacing.md,
+    borderRadius: borderRadius.base,
+    marginBottom: spacing.sm,
+    ...shadows.sm,
   },
   dangerItem: {
-    backgroundColor: '#fff5f5',
+    backgroundColor: colors.danger.light,
   },
-  settingLeft: {
-    flexDirection: 'row',
+  settingIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.base,
+    backgroundColor: colors.neutral.lightest,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    marginRight: spacing.md,
+  },
+  settingContent: {
+    flex: 1,
   },
   settingLabel: {
-    fontSize: 16,
-    color: '#333',
-  },
-  dangerLabel: {
-    color: '#dc3545',
-  },
-  settingRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.medium,
+    color: colors.text.primary,
   },
   settingValue: {
-    fontSize: 14,
-    color: '#888',
+    fontSize: typography.fontSize.sm,
+    color: colors.text.tertiary,
+    marginTop: spacing.xxs,
   },
   appInfo: {
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingVertical: spacing['3xl'],
+    paddingHorizontal: spacing.lg,
+  },
+  appLogoContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.primary.main,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    ...shadows.lg,
   },
   appName: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1a5f2a',
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary.main,
+  },
+  appTagline: {
+    fontSize: typography.fontSize.sm,
+    color: colors.accent.gold,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginTop: spacing.xxs,
   },
   appVersion: {
-    fontSize: 14,
-    color: '#888',
-    marginTop: 4,
+    fontSize: typography.fontSize.sm,
+    color: colors.text.tertiary,
+    marginTop: spacing.md,
   },
-  appDescription: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 12,
+  appCopyright: {
+    fontSize: typography.fontSize.sm,
+    color: colors.text.tertiary,
     textAlign: 'center',
+    marginTop: spacing.xs,
   },
   modalOverlay: {
     flex: 1,
@@ -350,74 +320,53 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalContent: {
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: colors.background.card,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
     width: '80%',
+    ...shadows.xl,
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#333',
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text.primary,
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.lg,
   },
   languageOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    marginBottom: 8,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.base,
+    borderRadius: borderRadius.base,
+    marginBottom: spacing.sm,
   },
   languageOptionActive: {
-    backgroundColor: '#e8f5e9',
+    backgroundColor: colors.primary.main,
   },
   languageFlag: {
-    fontSize: 24,
-    marginRight: 12,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.neutral.medium,
+    marginRight: spacing.md,
+    width: 32,
   },
   languageText: {
-    fontSize: 18,
-    color: '#333',
+    fontSize: typography.fontSize.md,
+    color: colors.text.primary,
     flex: 1,
   },
   languageTextActive: {
-    fontWeight: '600',
-    color: '#1a5f2a',
+    color: colors.primary.contrast,
+    fontWeight: typography.fontWeight.semibold,
   },
   cancelButton: {
-    paddingVertical: 14,
+    paddingVertical: spacing.md,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   cancelButtonText: {
-    fontSize: 16,
-    color: '#666',
-  },
-  pinModalOverlay: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pinModalContent: {
-    width: '100%',
-    padding: 20,
-    alignItems: 'center',
-  },
-  pinModalClose: {
-    position: 'absolute',
-    top: 0,
-    right: 20,
-    padding: 10,
-  },
-  backButton: {
-    marginTop: 24,
-    padding: 12,
-  },
-  backButtonText: {
-    color: '#666',
-    fontSize: 16,
+    fontSize: typography.fontSize.base,
+    color: colors.text.secondary,
   },
 });
