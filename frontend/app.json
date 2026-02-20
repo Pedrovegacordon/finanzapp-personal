@@ -1,25 +1,29 @@
 {
   "expo": {
     "name": "FinanzApp",
-    "slug": "finanz-app",
+    "slug": "finanzapp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "finanzapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.finanzapp.swiss",
+      "buildNumber": "1",
       "infoPlist": {
-        "NSCameraUsageDescription": "Capture receipt photos for expense records",
-        "NSPhotoLibraryUsageDescription": "Select receipt images from your gallery"
+        "NSCameraUsageDescription": "Scan receipts to auto-fill expense data",
+        "NSPhotoLibraryUsageDescription": "Attach receipt photos to transactions"
       }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#1a5f2a"
+        "backgroundColor": "#0D2B3E"
       },
+      "package": "com.finanzapp.swiss",
+      "versionCode": 1,
       "edgeToEdgeEnabled": true,
       "permissions": [
         "android.permission.CAMERA",
@@ -40,20 +44,26 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#1a5f2a"
+          "backgroundColor": "#0D2B3E"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Select receipt photos for your records",
-          "cameraPermission": "Capture receipt photos for expense tracking"
+          "photosPermission": "Select receipt photos for expense tracking",
+          "cameraPermission": "Scan receipts to auto-fill expense data"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-document-picker"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "finanzapp-swiss"
+      }
     }
   }
 }
