@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../src/contexts/AppContext';
+import { colors, typography, spacing } from '../../src/theme';
 
 export default function AppLayout() {
   const { t } = useApp();
@@ -9,26 +10,31 @@ export default function AppLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#1a5f2a',
-        tabBarInactiveTintColor: '#888',
+        tabBarActiveTintColor: colors.accent.gold,
+        tabBarInactiveTintColor: colors.neutral.medium,
         tabBarStyle: {
-          backgroundColor: 'white',
-          borderTopWidth: 1,
-          borderTopColor: '#e0e0e0',
-          paddingBottom: 4,
-          paddingTop: 4,
-          height: 60,
+          backgroundColor: colors.primary.main,
+          borderTopWidth: 0,
+          paddingBottom: spacing.xs,
+          paddingTop: spacing.xs,
+          height: 64,
+          elevation: 0,
+          shadowOpacity: 0,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '500',
+          fontSize: typography.fontSize.xs,
+          fontWeight: typography.fontWeight.medium,
+          marginTop: 2,
         },
         headerStyle: {
-          backgroundColor: '#1a5f2a',
+          backgroundColor: colors.primary.main,
+          elevation: 0,
+          shadowOpacity: 0,
         },
-        headerTintColor: 'white',
+        headerTintColor: colors.primary.contrast,
         headerTitleStyle: {
-          fontWeight: '600',
+          fontWeight: typography.fontWeight.semibold,
+          fontSize: typography.fontSize.lg,
         },
       }}
     >
@@ -48,7 +54,17 @@ export default function AppLayout() {
           title: t('addRecord'),
           tabBarLabel: t('add'),
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="add-circle" size={size} color={color} />
+            <Ionicons name="add-circle" size={size + 4} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="charts"
+        options={{
+          title: 'Analytics',
+          tabBarLabel: 'Charts',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="bar-chart" size={size} color={color} />
           ),
         }}
       />
@@ -65,8 +81,22 @@ export default function AppLayout() {
       <Tabs.Screen
         name="record/[id]"
         options={{
-          href: null, // Hide from tab bar
+          href: null,
           title: t('editRecord'),
+        }}
+      />
+      <Tabs.Screen
+        name="categories"
+        options={{
+          href: null,
+          title: 'Categories',
+        }}
+      />
+      <Tabs.Screen
+        name="backup"
+        options={{
+          href: null,
+          title: 'Backup & Restore',
         }}
       />
     </Tabs>
