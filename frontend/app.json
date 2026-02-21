@@ -61,7 +61,14 @@
       ],
       "expo-secure-store",
       "expo-document-picker",
-      "expo-build-properties"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "newArchEnabled": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
