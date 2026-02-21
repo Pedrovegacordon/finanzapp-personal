@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.finanzapp.swiss",
+      "bundleIdentifier": "com.pedrovegacordon.finanzapp",
       "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "Scan receipts to auto-fill expense data",
@@ -22,7 +22,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0D2B3E"
       },
-      "package": "com.finanzapp.swiss",
+      "package": "com.pedrovegacordon.finanzapp",
       "versionCode": 1,
       "edgeToEdgeEnabled": true,
       "permissions": [
@@ -59,11 +59,6 @@
     ],
     "experiments": {
       "typedRoutes": true
-    },
-    "extra": {
-      "eas": {
-        "projectId": "finanzapp-swiss"
-      }
     }
   }
 }
