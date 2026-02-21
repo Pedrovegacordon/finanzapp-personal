@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "finanzapp",
     "userInterfaceStyle": "light",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "updates": {
       "enabled": false
     },
