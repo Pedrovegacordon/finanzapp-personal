@@ -1,50 +1,140 @@
-# Welcome to your Expo app 👋
+# FinanzApp - Personal Finance Tracker
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A professional personal finance tracking app built with Expo/React Native for Android.
 
-## Get started
+## Features
 
-1. Install dependencies
+- 💰 Track expenses and income in CHF
+- 📊 Categories with visual charts
+- 🔒 6-digit PIN security
+- 📷 Receipt photo attachments
+- 📤 Export to CSV/PDF
+- 🌐 Multi-language support (ES/DE)
+- 💾 Backup & Restore functionality
+- 📅 Year-based organization
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Build APK (Windows)
 
-   ```bash
-   npx expo start
-   ```
+### Prerequisites
 
-In the output, you'll find options to open the app in a
+1. **Node.js** (v18 or higher): https://nodejs.org/
+2. **Expo CLI**: Installed automatically via npx
+3. **EAS CLI**: Installed automatically via npx
+4. **Expo Account**: Create free account at https://expo.dev/signup
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Step-by-Step Instructions
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Open **Command Prompt** or **PowerShell** and run these commands:
 
 ```bash
-npm run reset-project
+# 1. Navigate to the frontend folder
+cd frontend
+
+# 2. Install dependencies
+npm install
+
+# 3. Login to your Expo account
+npx expo login
+
+# 4. Initialize EAS project (creates project ID)
+npx eas init
+
+# 5. Build the APK for Android
+npx eas build -p android --profile production
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### What Happens
 
-## Learn more
+- `eas init` will link this project to your Expo account and generate a valid `projectId`
+- `eas build` will upload your code to Expo's cloud build servers
+- After ~10-15 minutes, you'll receive a **download link** for your APK
+- Install the APK directly on any Android device
 
-To learn more about developing your project with Expo, look at the following resources:
+### Build Profiles
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Profile | Command | Output |
+|---------|---------|--------|
+| Production APK | `npx eas build -p android --profile production` | `.apk` file |
+| Production AAB | `npx eas build -p android --profile production-aab` | `.aab` for Play Store |
+| Preview APK | `npx eas build -p android --profile preview` | `.apk` for testing |
 
-## Join the community
+### Important Notes
 
-Join our community of developers creating universal apps.
+- ⚠️ **Expo Go is NOT required** to build the APK
+- ⚠️ The build happens in the cloud, not on your local machine
+- ⚠️ First build may take longer as it sets up the environment
+- ✅ APK can be installed on any Android device (enable "Unknown Sources")
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## Development
+
+### Run locally with Expo Go
+
+```bash
+cd frontend
+npm install
+npx expo start
+```
+
+Scan the QR code with Expo Go app on your phone.
+
+### Project Structure
+
+```
+frontend/
+├── app/                 # Screens (file-based routing)
+│   ├── (app)/          # Main app screens
+│   └── _layout.tsx     # Root layout with PIN gate
+├── src/
+│   ├── components/     # Reusable UI components
+│   ├── contexts/       # React contexts (AppContext)
+│   ├── i18n/           # Translations (ES/DE)
+│   ├── services/       # Data services
+│   └── theme/          # Design system
+├── app.json            # Expo configuration
+└── eas.json            # EAS Build configuration
+```
+
+---
+
+## Configuration
+
+### Android Package
+
+- **Package ID**: `com.pedrovegacordon.finanzapp`
+- **Version**: 1.0.0
+- **Version Code**: 1
+
+### Permissions
+
+- Camera (receipt scanning)
+- Storage (photo attachments)
+
+---
+
+## Troubleshooting
+
+### "Invalid UUID appId" Error
+
+Run `npx eas init` to generate a valid project ID.
+
+### Build Fails
+
+1. Ensure you're logged in: `npx expo whoami`
+2. Check Expo status: https://status.expo.dev/
+3. Try clearing cache: `npx expo start -c`
+
+### Dependencies Issues
+
+```bash
+npx expo install --fix
+```
+
+---
+
+## License
+
+MIT License - Free for personal and commercial use.
