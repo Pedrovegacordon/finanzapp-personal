@@ -357,7 +357,6 @@ const styles = StyleSheet.create({
   },
   dotError: {
     borderColor: colors.danger.main,
-    backgroundColor: pin => pin ? colors.danger.main : 'transparent',
   },
   error: {
     color: colors.danger.light,
